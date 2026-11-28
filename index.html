@@ -834,6 +834,8 @@ button{font:inherit}
       if (prices.length > HISTORY_LIMIT) prices.splice(0, prices.length - HISTORY_LIMIT);
 
       $("spot").textContent = money(price);
+      // Keep the spot number immediate, but batch the heavier chart/table redraws.
+      // This prevents rapid trade bursts from rebuilding the full dashboard up to 8x/sec.
       if (!tradeUiTimer) {
         tradeUiTimer = setTimeout(() => {
           tradeUiTimer = null;
@@ -842,7 +844,7 @@ button{font:inherit}
           lastDataSource = "BINANCE " + streamType + " · " + new URL(url).hostname;
           update(newMarket, lastDataSource);
           setConnection(isTrade ? "LIVE · BINANCE TRADES" : "LIVE · BINANCE 1S BACKUP", "live");
-        }, 120);
+        }, 350);
       }
     };
 

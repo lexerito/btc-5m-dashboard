@@ -844,7 +844,7 @@ button{font:inherit}
           lastDataSource = "BINANCE " + streamType + " · " + new URL(url).hostname;
           update(newMarket, lastDataSource);
           setConnection(isTrade ? "LIVE · BINANCE TRADES" : "LIVE · BINANCE 1S BACKUP", "live");
-        }, 350);
+        }, 120);
       }
     };
 
@@ -959,6 +959,9 @@ button{font:inherit}
       if (Number.isFinite(v.twap)) values.push(v.twap);
       if (Number.isFinite(v.opening)) values.push(v.opening);
     });
+    // Keep the round-opening reference in the scale even if the chart window
+    // begins before its first sample; the reference is drawn as a continuous line.
+    if (Number.isFinite(opening)) values.push(opening);
     if (!values.length) return;
     let min = Math.min.apply(null, values);
     let max = Math.max.apply(null, values);
@@ -985,9 +988,28 @@ button{font:inherit}
       });
       ctx.stroke();
     }
-    drawLine("opening", "#e8edf7", 1.5);
     drawLine("twap", "#ffad42", 2.2);
     drawLine("spot", "#42a5ff", 1.8);
+
+    // Draw the locked opening TWAP as one uninterrupted horizontal guide.
+    // This avoids the white reference appearing broken between sparse samples.
+    if (Number.isFinite(opening)) {
+      const openingY = y(opening);
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = "#e8edf7";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.moveTo(9, openingY);
+      ctx.lineTo(w - 9, openingY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#e8edf7";
+      ctx.font = "9px system-ui";
+      ctx.textAlign = "right";
+      ctx.fillText("ROUND OPEN", w - 12, Math.max(11, openingY - 5));
+      ctx.restore();
+    }
   }
 
 
